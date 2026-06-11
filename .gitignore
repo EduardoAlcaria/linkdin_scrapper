@@ -1,9 +1,8 @@
 docs/
-__pycache__/
-*.pyc
+target/
 *.db
 jobs.db
-.venv/
-venv/
-.pytest_cache/
 .remember/
+.idea/
+*.iml
+.vscode/
