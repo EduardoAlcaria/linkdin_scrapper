@@ -1,0 +1,9 @@
+docs/
+__pycache__/
+*.pyc
+*.db
+jobs.db
+.venv/
+venv/
+.pytest_cache/
+.remember/

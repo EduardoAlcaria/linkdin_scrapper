@@ -1,0 +1,83 @@
+\documentclass[letterpaper,9.2pt]{article}
+\usepackage[left=0.55in,right=0.55in,top=0.35in,bottom=0.35in]{geometry}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{multicol}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+\hypersetup{colorlinks=false, hidelinks}
+\pagestyle{empty}
+
+\titleformat{\section}{\bfseries\large}{}{0em}{}[\titlerule]
+\titlespacing{\section}{0pt}{5pt}{3pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+\newcommand{\job}[4]{
+  \textbf{#1} \hfill \textbf{#2} \\
+  \textit{#3} \hfill \textit{#4} \\
+}
+
+\begin{document}
+
+% Header
+\begin{center}
+  {\LARGE \textbf{Eduardo Alcaria Lopes}} \\[4pt]
+  +55 51 99173-2286 \textbar{}
+  eduardoalcarialopes@gmail.com \textbar{}
+  \href{https://www.linkedin.com/in/eduardo-alcaria-lopes-7072b02b4/}{linkedin.com/in/eduardo-alcaria-lopes} \textbar{}
+  github.com/EduardoAlcaria \textbar{}
+  Porto Alegre, Brazil
+\end{center}
+
+% Summary
+\section{Summary}
+Java Backend Engineer with 2+ years delivering production systems for the financial sector across distributed microservices, event-driven pipelines, and cloud platforms. Built a Java ETL pipeline processing 400GB+ of fiscal data in under 40 minutes (down from 2 weeks) and multi-tenant financial SaaS platforms serving 20+ departments. Experienced in Java 8--21, Spring Boot 3.5+, Kafka-based async messaging, RESTful API design, and observability with Prometheus and Grafana. Committed to software quality best practices including JUnit 5, Mockito, and clean code principles.
+
+% Technical Skills
+\section{Technical Skills}
+\begin{tabular}{@{}ll}
+  \textbf{Backend:}             & Java 8--21, Spring Boot 3.5+, Spring Security, Spring MVC, Spring JPA/Hibernate, RESTful APIs \\
+  \textbf{Messaging \& Async:}  & Kafka, RabbitMQ, SQS, Redis, Event-driven Architecture, Microservices \\
+  \textbf{Testing \& Quality:}  & JUnit 5, Mockito, Integration Testing, Clean Code, SOLID principles \\
+  \textbf{Cloud \& DevOps:}     & AWS, GCP, Azure, Docker, Kubernetes, Terraform, GitHub Actions, CI/CD \\
+  \textbf{Databases:}           & PostgreSQL, MySQL, MongoDB (relational \& non-relational) \\
+  \textbf{Observability:}       & Grafana, Prometheus, alerting, SRE practices \\
+  \textbf{Methodology:}         & Waterfall (Cascata), Agile/Scrum, Git (GitHub, GitFlow) \\
+  \textbf{Languages:}           & Portuguese (native), English (B2 / Cambridge Certificate) \\
+\end{tabular}
+
+% Professional Experience
+\section{Professional Experience}
+
+\job{AFL Consultores Associados}{Feb 2026 -- Present}{Java Backend Engineer}{S\~ao Leopoldo, Brazil · Hybrid}
+\begin{itemize}[noitemsep, topsep=1pt, leftmargin=*]
+  \item Built a Java 21 and DuckDB ETL pipeline (Spring Batch) for a financial client, mirroring 400GB+ of fiscal report data into PostgreSQL in under 40 minutes via multi-threaded Java executors, replacing a 2-week manual workflow -- delivering measurable business impact in the financial segment.
+  \item Rebuilt the company's legacy financial platform from scratch using Java 21, Spring Boot 3.5, and PostgreSQL (schema-per-tenant), covering accounts payable/receivable, bank reconciliation, and financial reporting for 20+ internal departments on AWS ECS, following Waterfall delivery milestones with Terraform and OIDC CI/CD.
+  \item Designed an async fiscal audit pipeline (Spring Boot, Kafka-style SQS, Lambda, ECS Fargate): jobs queue via SQS, Fargate tasks process files into Parquet, compare against reference data, and generate XLSX reports via Apache POI, reducing manual audit work by 97\% across 20+ departments.
+  \item Built a RESTful fiscal document workflow system (SPED, EFD, ECD, eSocial) using Spring Boot, Redis, RabbitMQ, and AWS Lambda; monitored end-to-end with Prometheus and Grafana dashboards including alerting policies, applying clean code and SOLID best practices throughout.
+\end{itemize}
+
+\vspace{2pt}
+\job{Portosys}{Oct 2025 -- Jan 2026}{Java Backend Developer}{Porto Alegre, Brazil · On-site}
+\begin{itemize}[noitemsep, topsep=1pt, leftmargin=*]
+  \item Built a Java-to-Marble interpreter using the Java Reflection API, enabling developers to write standard Java (8 compatible) that executes natively within the proprietary framework, eliminating syntax overhead and reducing onboarding friction.
+  \item Led Java version migration from Java 8 to Java 18+, resolving deprecated APIs and dependency conflicts while preserving backward compatibility across production modules; updated CI/CD pipelines and documented all breaking changes.
+\end{itemize}
+
+\vspace{2pt}
+\job{Freelance \& Personal Projects}{Apr 2024 -- Present}{Java Backend Engineer}{Remote}
+\begin{itemize}[noitemsep, topsep=1pt, leftmargin=*]
+  \item Built SixEyes, a cloud-deployed Spring Boot 3.5 microservice bridging a Java agent and React frontend via RESTful APIs, with full JUnit 5 and Mockito coverage (unit + integration tests) enforcing quality gates. Stack: Java 24, Spring Boot 3.5, GCP Cloud Run, GitHub Actions, Docker.
+  \item Built Arise, a self-hosted deployment automation platform on microservices architecture: async pipelines via RabbitMQ decouple HTTP from execution (Kafka-style pattern), Redis handles JWT invalidation and caching, SSE streams real-time logs. Stack: Java 21, Spring Boot 3, PostgreSQL, Docker Compose, Kubernetes, nginx.
+  \item Built Absolute, an Android financial tracker with an embedded Java REST API running fully on-device, requiring zero external infrastructure. Stack: Java, Android SDK, Capacitor, SQLite.
+\end{itemize}
+
+% Education
+\section{Education}
+\job{PUCRS -- Pontifical Catholic University of Rio Grande do Sul}{Feb 2025 -- Feb 2028}{Bachelor of Science in Software Engineering}{Porto Alegre, Brazil}
+
+\end{document}
