@@ -14,7 +14,7 @@ import java.util.List;
  * and full detail per posting. HTTP is injected so it can be tested against
  * saved HTML fixtures without touching the network.
  */
-public final class LinkedInClient {
+public final class LinkedInClient implements JobSource {
 
     private static final String SEARCH_URL =
             "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search";
@@ -27,6 +27,7 @@ public final class LinkedInClient {
         this.http = http;
     }
 
+    @Override
     public List<JobCard> search(String keywords, String location, int start) {
         String url = SEARCH_URL
                 + "?keywords=" + enc(keywords)
@@ -35,6 +36,7 @@ public final class LinkedInClient {
         return parseCards(http.get(url));
     }
 
+    @Override
     public JobDetail detail(String jobId) {
         String html = http.get(DETAIL_URL + jobId);
         Document doc = Jsoup.parse(html);
