@@ -44,6 +44,6 @@ public final class CvParser {
             throw new IllegalArgumentException(
                     "Resume is not Java-centric: 'java' not found in .tex");
         }
-        return new CvProfile(KEYWORDS, FILTER_TERMS);
+        return new CvProfile(KEYWORDS, FILTER_TERMS, plain.trim());
     }
 }
