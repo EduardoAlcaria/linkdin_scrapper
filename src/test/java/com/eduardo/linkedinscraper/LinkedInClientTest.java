@@ -1,5 +1,9 @@
 package com.eduardo.linkedinscraper;
 
+import com.eduardo.linkedinscraper.infrastructure.http.HttpGetter;
+import com.eduardo.linkedinscraper.infrastructure.linkedin.LinkedInClient;
+import com.eduardo.linkedinscraper.model.JobCard;
+import com.eduardo.linkedinscraper.model.JobDetail;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -11,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class LinkedInClientTest {
 
-    /** Fake HTTP that returns canned HTML and records requested URLs. */
     static class FakeHttp implements HttpGetter {
         final String body;
         final List<String> calls = new ArrayList<>();

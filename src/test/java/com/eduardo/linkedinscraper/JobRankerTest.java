@@ -1,5 +1,10 @@
 package com.eduardo.linkedinscraper;
 
+import com.eduardo.linkedinscraper.infrastructure.http.HttpPoster;
+import com.eduardo.linkedinscraper.infrastructure.llm.JobRanker;
+import com.eduardo.linkedinscraper.model.CvProfile;
+import com.eduardo.linkedinscraper.model.Job;
+import com.eduardo.linkedinscraper.model.RankResult;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 

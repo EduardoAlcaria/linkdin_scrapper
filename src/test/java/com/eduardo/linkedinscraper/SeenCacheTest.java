@@ -1,5 +1,7 @@
 package com.eduardo.linkedinscraper;
 
+import com.eduardo.linkedinscraper.infrastructure.cache.RedisOps;
+import com.eduardo.linkedinscraper.infrastructure.cache.SeenCache;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;

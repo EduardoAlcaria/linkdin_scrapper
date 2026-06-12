@@ -1,5 +1,7 @@
 package com.eduardo.linkedinscraper;
 
+import com.eduardo.linkedinscraper.infrastructure.cv.CvParser;
+import com.eduardo.linkedinscraper.model.CvProfile;
 import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;

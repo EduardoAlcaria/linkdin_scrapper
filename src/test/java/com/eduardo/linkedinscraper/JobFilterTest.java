@@ -1,5 +1,6 @@
 package com.eduardo.linkedinscraper;
 
+import com.eduardo.linkedinscraper.infrastructure.linkedin.JobFilter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
