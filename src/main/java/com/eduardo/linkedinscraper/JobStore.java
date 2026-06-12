@@ -164,6 +164,19 @@ public final class JobStore implements AutoCloseable {
         return out;
     }
 
+    public java.util.Set<String> rankedJobIds() {
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        try (PreparedStatement ps = conn.prepareStatement("SELECT job_id FROM job_rankings");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                ids.add(rs.getString("job_id"));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to read ranked job ids", e);
+        }
+        return ids;
+    }
+
     private void exec(String sql) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.execute();

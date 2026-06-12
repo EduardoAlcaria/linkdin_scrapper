@@ -8,7 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * Sends the job description and resume text as a prompt to the jobranker model
  * and parses the structured JSON score returned.
  */
-public final class JobRanker {
+public final class JobRanker implements Ranker {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -22,6 +22,7 @@ public final class JobRanker {
         this.model = model;
     }
 
+    @Override
     public RankResult rank(CvProfile profile, Job job) {
         String prompt = buildPrompt(profile, job);
         String requestBody = buildRequest(prompt);

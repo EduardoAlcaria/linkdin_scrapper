@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** CLI entry point. Reads cv.tex, scrapes Java-backend jobs, stores them. */
 public final class Scraper {
@@ -55,6 +56,25 @@ public final class Scraper {
         return stored;
     }
 
+    /**
+     * Ranks all unranked jobs in the store using the local LLM.
+     *
+     * @return number of jobs newly ranked.
+     */
+    public static int runRank(CvProfile profile, JobStore store, Ranker ranker) {
+        Set<String> alreadyRanked = store.rankedJobIds();
+        List<Job> toRank = store.allJobs().stream()
+                .filter(j -> !alreadyRanked.contains(j.id()))
+                .toList();
+        int count = 0;
+        for (Job job : toRank) {
+            RankResult result = ranker.rank(profile, job);
+            store.saveRanking(job.id(), result);
+            count++;
+        }
+        return count;
+    }
+
     public static void main(String[] args) {
         Map<String, String> opt = parseArgs(args);
         String cv = opt.getOrDefault("cv", "cv.tex");
@@ -66,8 +86,26 @@ public final class Scraper {
         int redisPort = Integer.parseInt(opt.getOrDefault("redis-port", "6379"));
 
         CvProfile profile = CvParser.parse(cv);
-        System.out.println("Searching keywords: " + profile.keywords());
+        boolean rankMode = opt.containsKey("rank");
 
+        if (rankMode) {
+            String ollamaUrl = opt.getOrDefault("ollama-url", "http://localhost:11434");
+            String model = opt.getOrDefault("model", "jobranker");
+            try (JobStore store = new JobStore("jdbc:sqlite:" + db)) {
+                JobRanker ranker = new JobRanker(new JdkHttpPoster(), ollamaUrl, model);
+                System.out.println("Ranking unranked jobs in " + db + " ...");
+                int count = runRank(profile, store, ranker);
+                System.out.println("Ranked " + count + " jobs.");
+                List<RankedJob> top = store.rankedJobs();
+                System.out.println("\nTop 10 matches:");
+                top.stream().limit(10).forEach(r ->
+                        System.out.printf("  [%3d] %-50s | %s | %s%n",
+                                r.score(), r.job().title(), r.job().company(), r.verdict()));
+            }
+            return;
+        }
+
+        System.out.println("Searching keywords: " + profile.keywords());
         LinkedInClient client = new LinkedInClient(new JdkHttpGetter(3));
         try (JedisRedisOps redis = new JedisRedisOps(redisHost, redisPort);
              JobStore store = new JobStore("jdbc:sqlite:" + db)) {
