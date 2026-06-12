@@ -2,7 +2,9 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      # Loopback-only: other compose containers reach Redis via internal DNS "redis:6379"
+      # without this publish. Loopback prevents exposure to LAN/other processes.
+      - "127.0.0.1:6379:6379"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -11,9 +13,13 @@ services:
       retries: 5
 
   ollama:
-    image: ollama/ollama:latest
+    # Pin to a specific version for auditable vulnerability state.
+    # Check https://hub.docker.com/r/ollama/ollama/tags for latest stable.
+    image: ollama/ollama:0.6.8
     ports:
-      - "11434:11434"
+      # Loopback-only: app containers call http://ollama:11434 via internal network.
+      # This publish is only for local CLI usage (ollama run, curl tests).
+      - "127.0.0.1:11434:11434"
     volumes:
       - ollama_data:/root/.ollama
     restart: unless-stopped
@@ -25,7 +31,7 @@ services:
       start_period: 15s
 
   ollama-init:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.6.8
     volumes:
       - ./ollama/Modelfile:/Modelfile:ro
       - ollama_data:/root/.ollama
