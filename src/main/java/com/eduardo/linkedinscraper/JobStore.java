@@ -8,10 +8,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** SQLite persistence for scraped jobs. Idempotent upsert keyed on job id. */
+/** SQLite persistence for scraped jobs and their LLM rankings. */
 public final class JobStore implements AutoCloseable {
 
-    private static final String SCHEMA = """
+    private static final String SCHEMA_JOBS = """
             CREATE TABLE IF NOT EXISTS jobs (
                 id TEXT PRIMARY KEY,
                 title TEXT,
@@ -27,7 +27,17 @@ public final class JobStore implements AutoCloseable {
             )
             """;
 
-    private static final String UPSERT = """
+    private static final String SCHEMA_RANKINGS = """
+            CREATE TABLE IF NOT EXISTS job_rankings (
+                job_id TEXT PRIMARY KEY REFERENCES jobs(id),
+                score INTEGER NOT NULL,
+                reason TEXT,
+                verdict TEXT,
+                ranked_at TEXT
+            )
+            """;
+
+    private static final String UPSERT_JOB = """
             INSERT INTO jobs (id, title, company, location, url, posted_date,
                               seniority, employment_type, description, keyword_hit, scraped_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -44,21 +54,37 @@ public final class JobStore implements AutoCloseable {
                 scraped_at=excluded.scraped_at
             """;
 
+    private static final String UPSERT_RANKING = """
+            INSERT INTO job_rankings (job_id, score, reason, verdict, ranked_at)
+            VALUES (?, ?, ?, ?, datetime('now'))
+            ON CONFLICT(job_id) DO UPDATE SET
+                score=excluded.score,
+                reason=excluded.reason,
+                verdict=excluded.verdict,
+                ranked_at=excluded.ranked_at
+            """;
+
+    private static final String SELECT_RANKED = """
+            SELECT j.*, r.score, r.reason, r.verdict
+            FROM jobs j
+            JOIN job_rankings r ON j.id = r.job_id
+            ORDER BY r.score DESC
+            """;
+
     private final Connection conn;
 
     public JobStore(String jdbcUrl) {
         try {
             this.conn = DriverManager.getConnection(jdbcUrl);
-            try (PreparedStatement ps = conn.prepareStatement(SCHEMA)) {
-                ps.execute();
-            }
+            exec(SCHEMA_JOBS);
+            exec(SCHEMA_RANKINGS);
         } catch (SQLException e) {
             throw new RuntimeException("Failed to open job store: " + jdbcUrl, e);
         }
     }
 
     public void upsert(Job job) {
-        try (PreparedStatement ps = conn.prepareStatement(UPSERT)) {
+        try (PreparedStatement ps = conn.prepareStatement(UPSERT_JOB)) {
             ps.setString(1, job.id());
             ps.setString(2, job.title());
             ps.setString(3, job.company());
@@ -74,6 +100,44 @@ public final class JobStore implements AutoCloseable {
         } catch (SQLException e) {
             throw new RuntimeException("Failed to upsert job " + job.id(), e);
         }
+    }
+
+    public void saveRanking(String jobId, RankResult result) {
+        try (PreparedStatement ps = conn.prepareStatement(UPSERT_RANKING)) {
+            ps.setString(1, jobId);
+            ps.setInt(2, result.score());
+            ps.setString(3, result.reason());
+            ps.setString(4, result.verdict());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to save ranking for job " + jobId, e);
+        }
+    }
+
+    public List<RankedJob> rankedJobs() {
+        List<RankedJob> out = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(SELECT_RANKED);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Job job = new Job(
+                        rs.getString("id"),
+                        rs.getString("title"),
+                        rs.getString("company"),
+                        rs.getString("location"),
+                        rs.getString("url"),
+                        rs.getString("posted_date"),
+                        rs.getString("seniority"),
+                        rs.getString("employment_type"),
+                        rs.getString("description"),
+                        rs.getString("keyword_hit"),
+                        rs.getString("scraped_at"));
+                out.add(new RankedJob(job, rs.getInt("score"),
+                        rs.getString("reason"), rs.getString("verdict")));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Failed to read ranked jobs", e);
+        }
+        return out;
     }
 
     public List<Job> allJobs() {
@@ -98,6 +162,12 @@ public final class JobStore implements AutoCloseable {
             throw new RuntimeException("Failed to read jobs", e);
         }
         return out;
+    }
+
+    private void exec(String sql) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.execute();
+        }
     }
 
     @Override
