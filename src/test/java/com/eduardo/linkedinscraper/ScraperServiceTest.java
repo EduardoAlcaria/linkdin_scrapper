@@ -55,7 +55,8 @@ class ScraperServiceTest {
 
     private static ScraperService service(JobSource source, SeenCache cache, JobRepository repo) {
         CvProfile profile = new CvProfile(List.of("Java Backend"), List.of("java"), "java spring");
-        return new ScraperService(source, cache, repo, profile, "Brazil", 1, 0);
+        return new ScraperService(source, cache, repo, profile,
+                List.of("Brazil"), List.of(), 1, 0);
     }
 
     @Test

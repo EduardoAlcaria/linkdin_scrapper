@@ -22,7 +22,7 @@ class CvParserTest {
         Files.writeString(f, SAMPLE);
         CvProfile profile = CvParser.parse(f.toString());
         assertTrue(profile.keywords().contains("Java Backend"));
-        assertTrue(profile.keywords().contains("Spring Boot"));
+        assertTrue(profile.keywords().stream().anyMatch(k -> k.contains("Spring Boot")));
         assertTrue(profile.filterTerms().stream().anyMatch(t -> t.contains("java")));
     }
 

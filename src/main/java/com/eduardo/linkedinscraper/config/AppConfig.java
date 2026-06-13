@@ -15,6 +15,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
+
 @Configuration
 public class AppConfig {
 
@@ -69,11 +73,20 @@ public class AppConfig {
             SeenCache seenCache,
             JobRepository jobRepository,
             CvProfile cvProfile,
-            @Value("${linkedin.location}") String location,
+            @Value("${linkedin.locations:Brazil}") String locationsStr,
+            @Value("${linkedin.companies:}") String companiesStr,
             @Value("${linkedin.max-pages:5}") int maxPages,
             @Value("${linkedin.delay-ms:1500}") long delayMs) {
+        List<String> locations = Arrays.stream(locationsStr.split(","))
+                .map(String::trim)
+                .collect(Collectors.toList());
+        List<String> companies = companiesStr.isBlank() ? List.of() :
+                Arrays.stream(companiesStr.split(","))
+                        .map(String::trim)
+                        .filter(s -> !s.isBlank())
+                        .collect(Collectors.toList());
         return new ScraperService(linkedInClient, seenCache, jobRepository,
-                cvProfile, location, maxPages, delayMs);
+                cvProfile, locations, companies, maxPages, delayMs);
     }
 
     @Bean

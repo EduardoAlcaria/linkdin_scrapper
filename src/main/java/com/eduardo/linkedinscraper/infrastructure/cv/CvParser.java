@@ -13,8 +13,10 @@ public final class CvParser {
     private static final List<String> KEYWORDS = List.of(
             "Java Backend",
             "Java Developer",
-            "Backend Engineer",
-            "Spring Boot");
+            "Junior Java Developer",
+            "Backend Engineer Java",
+            "Spring Boot Developer",
+            "Java Engineer");
 
     private static final List<String> FILTER_TERMS = List.of(
             "java",
