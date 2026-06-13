@@ -7,14 +7,21 @@ import com.eduardo.linkedinscraper.model.CvProfile;
 import com.eduardo.linkedinscraper.model.Job;
 import com.eduardo.linkedinscraper.model.JobCard;
 import com.eduardo.linkedinscraper.model.JobDetail;
+import com.eduardo.linkedinscraper.model.ScanConfig;
 import com.eduardo.linkedinscraper.repository.JobRepository;
 
-import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Set;
 
 public final class ScraperService {
 
     private static final int PAGE_SIZE = 25;
+
+    // LinkedIn seniorities we never want regardless of scan type
+    private static final Set<String> GLOBALLY_BLOCKED_SENIORITIES = Set.of("Director", "Executive");
 
     private final JobSource jobSource;
     private final SeenCache seenCache;
@@ -22,21 +29,26 @@ public final class ScraperService {
     private final CvProfile profile;
     private final int maxPages;
     private final long delayMs;
+    private final List<String> blacklist;
+    private final int maxAgeDays;
 
     public ScraperService(JobSource jobSource, SeenCache seenCache,
                           JobRepository jobRepository, CvProfile profile,
-                          int maxPages, long delayMs) {
+                          int maxPages, long delayMs,
+                          List<String> blacklist, int maxAgeDays) {
         this.jobSource = jobSource;
         this.seenCache = seenCache;
         this.jobRepository = jobRepository;
         this.profile = profile;
         this.maxPages = maxPages;
         this.delayMs = delayMs;
+        this.blacklist = blacklist;
+        this.maxAgeDays = maxAgeDays;
     }
 
-    public int scrape(List<String> locations, List<String> targetCompanies) {
+    public int scrape(ScanConfig config) {
         int stored = 0;
-        for (String location : locations) {
+        for (String location : config.locations()) {
             for (String keyword : profile.keywords()) {
                 for (int page = 0; page < maxPages; page++) {
                     int start = page * PAGE_SIZE;
@@ -48,7 +60,18 @@ public final class ScraperService {
                         if (!JobFilter.isJavaBackend(card.title())) {
                             continue;
                         }
-                        if (!matchesCompanyFilter(card.company(), targetCompanies)) {
+                        if (isBlacklisted(card.company())) {
+                            continue;
+                        }
+                        if (!matchesCompanyFilter(card.company(), config.companies())) {
+                            continue;
+                        }
+                        // card-location filter only applies when searching a specific city
+                        if (!location.isBlank() && !config.allowedCardLocations().isEmpty()
+                                && !matchesAny(card.location(), config.allowedCardLocations())) {
+                            continue;
+                        }
+                        if (isTooOld(card.postedDate())) {
                             continue;
                         }
                         if (seenCache.isSeen(card.id())) {
@@ -59,11 +82,20 @@ public final class ScraperService {
                             seenCache.markSeen(card.id());
                             continue;
                         }
+                        if (GLOBALLY_BLOCKED_SENIORITIES.contains(detail.seniority())) {
+                            seenCache.markSeen(card.id());
+                            continue;
+                        }
+                        if (!config.allowedSeniorities().isEmpty()
+                                && !matchesAny(detail.seniority(), config.allowedSeniorities())) {
+                            seenCache.markSeen(card.id());
+                            continue;
+                        }
                         jobRepository.upsert(new Job(
                                 card.id(), card.title(), card.company(), card.location(),
                                 card.url(), card.postedDate(), detail.seniority(),
                                 detail.employmentType(), detail.description(),
-                                keyword, Instant.now().toString()));
+                                keyword, java.time.Instant.now().toString()));
                         seenCache.markSeen(card.id());
                         stored++;
                         sleep(delayMs);
@@ -74,13 +106,40 @@ public final class ScraperService {
         return stored;
     }
 
+    private boolean isBlacklisted(String company) {
+        if (blacklist.isEmpty()) {
+            return false;
+        }
+        String lower = company.toLowerCase();
+        return blacklist.stream().anyMatch(b -> lower.contains(b.toLowerCase()));
+    }
+
     private static boolean matchesCompanyFilter(String company, List<String> targetCompanies) {
         if (targetCompanies.isEmpty()) {
             return true;
         }
         String lower = company.toLowerCase();
-        return targetCompanies.stream()
-                .anyMatch(target -> lower.contains(target.toLowerCase()));
+        return targetCompanies.stream().anyMatch(t -> lower.contains(t.toLowerCase()));
+    }
+
+    private static boolean matchesAny(String value, List<String> options) {
+        if (options.isEmpty()) {
+            return true;
+        }
+        String lower = value.toLowerCase();
+        return options.stream().anyMatch(o -> lower.contains(o.toLowerCase()));
+    }
+
+    private boolean isTooOld(String postedDate) {
+        if (maxAgeDays <= 0 || postedDate == null || postedDate.isBlank()) {
+            return false;
+        }
+        try {
+            long age = ChronoUnit.DAYS.between(LocalDate.parse(postedDate), LocalDate.now());
+            return age > maxAgeDays;
+        } catch (DateTimeParseException e) {
+            return false;
+        }
     }
 
     private static void sleep(long ms) {

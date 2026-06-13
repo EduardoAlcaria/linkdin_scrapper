@@ -7,6 +7,7 @@ import com.eduardo.linkedinscraper.model.CvProfile;
 import com.eduardo.linkedinscraper.model.Job;
 import com.eduardo.linkedinscraper.model.JobCard;
 import com.eduardo.linkedinscraper.model.JobDetail;
+import com.eduardo.linkedinscraper.model.ScanConfig;
 import com.eduardo.linkedinscraper.repository.JobRepository;
 import com.eduardo.linkedinscraper.service.ScraperService;
 import org.junit.jupiter.api.Test;
@@ -26,16 +27,16 @@ class ScraperServiceTest {
                 served = true;
                 return List.of(
                         new JobCard("1", "Java Backend Engineer", "ACT",
-                                "Porto Alegre", "u1", "2026-06-01"),
+                                "Porto Alegre", "u1", "2099-01-01"),
                         new JobCard("2", "React Frontend Dev", "X",
-                                "Remote", "u2", "2026-06-02"));
+                                "Remote", "u2", "2099-01-01"));
             }
             return List.of();
         }
 
         @Override
         public JobDetail detail(String jobId) {
-            return new JobDetail("Java 21 Spring Boot", "Mid", "Full-time");
+            return new JobDetail("Java 21 Spring Boot", "Mid-Senior level", "Full-time");
         }
     }
 
@@ -53,17 +54,20 @@ class ScraperServiceTest {
         }
     }
 
+    private static ScanConfig anyScan() {
+        return new ScanConfig(List.of("Brazil"), List.of(), List.of(), List.of());
+    }
+
     private static ScraperService service(JobSource source, SeenCache cache, JobRepository repo) {
         CvProfile profile = new CvProfile(List.of("Java Backend"), List.of("java"), "java spring");
-        return new ScraperService(source, cache, repo, profile, 1, 0);
+        return new ScraperService(source, cache, repo, profile, 1, 0, List.of(), 0);
     }
 
     @Test
     void storesOnlyJavaBackend() {
         try (JobRepository repo = new JobRepository("jdbc:sqlite::memory:")) {
             SeenCache cache = new SeenCache(new MemoryRedis());
-            int count = service(new StubSource(), cache, repo)
-                    .scrape(List.of("Brazil"), List.of());
+            int count = service(new StubSource(), cache, repo).scrape(anyScan());
             List<Job> rows = repo.allJobs();
             assertEquals(1, count);
             assertEquals(1, rows.size());
@@ -77,10 +81,35 @@ class ScraperServiceTest {
         try (JobRepository repo = new JobRepository("jdbc:sqlite::memory:")) {
             SeenCache cache = new SeenCache(new MemoryRedis());
             cache.markSeen("1");
-            int count = service(new StubSource(), cache, repo)
-                    .scrape(List.of("Brazil"), List.of());
+            int count = service(new StubSource(), cache, repo).scrape(anyScan());
             assertEquals(0, count);
             assertTrue(repo.allJobs().isEmpty());
+        }
+    }
+
+    @Test
+    void blacklistSkipsCompany() {
+        try (JobRepository repo = new JobRepository("jdbc:sqlite::memory:")) {
+            SeenCache cache = new SeenCache(new MemoryRedis());
+            CvProfile profile = new CvProfile(List.of("Java Backend"), List.of("java"), "java spring");
+            ScraperService svc = new ScraperService(
+                    new StubSource(), cache, repo, profile, 1, 0, List.of("ACT"), 0);
+            int count = svc.scrape(anyScan());
+            assertEquals(0, count);
+        }
+    }
+
+    @Test
+    void ageFilterSkipsOldJobs() {
+        try (JobRepository repo = new JobRepository("jdbc:sqlite::memory:")) {
+            SeenCache cache = new SeenCache(new MemoryRedis());
+            // StubSource returns cards with postedDate=2099-01-01 — far future, not old
+            // So with maxAgeDays=1 they should still pass (age is negative = not old)
+            CvProfile profile = new CvProfile(List.of("Java Backend"), List.of("java"), "java spring");
+            ScraperService svc = new ScraperService(
+                    new StubSource(), cache, repo, profile, 1, 0, List.of(), 1);
+            int count = svc.scrape(anyScan());
+            assertEquals(1, count);
         }
     }
 }

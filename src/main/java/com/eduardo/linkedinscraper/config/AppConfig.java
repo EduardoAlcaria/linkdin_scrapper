@@ -12,7 +12,6 @@ import com.eduardo.linkedinscraper.model.ScanConfig;
 import com.eduardo.linkedinscraper.repository.JobRepository;
 import com.eduardo.linkedinscraper.service.RankerService;
 import com.eduardo.linkedinscraper.service.ScraperService;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -74,20 +73,25 @@ public class AppConfig {
     @Bean("localScan")
     public ScanConfig localScan(
             @Value("${linkedin.scan.local.locations:Porto Alegre}") String locs) {
-        return new ScanConfig(parseList(locs), List.of());
+        return new ScanConfig(parseList(locs), List.of(), List.of("Porto Alegre"), List.of());
     }
 
     @Bean("remoteScan")
     public ScanConfig remoteScan(
             @Value("${linkedin.scan.remote.locations:}") String locs) {
-        return new ScanConfig(parseList(locs), List.of());
+        return new ScanConfig(parseList(locs), List.of(), List.of(), List.of());
     }
 
     @Bean("bigtechScan")
     public ScanConfig bigtechScan(
             @Value("${linkedin.scan.bigtech.locations:,Porto Alegre}") String locs,
-            @Value("${linkedin.scan.bigtech.companies:IBM,Meta,Microsoft,Amazon,Google,Apple,Oracle,SAP,Accenture,Thoughtworks}") String cos) {
-        return new ScanConfig(parseList(locs), parseList(cos));
+            @Value("${linkedin.scan.bigtech.companies:IBM,Meta,Microsoft,Amazon,Google,Apple,Oracle,SAP,Accenture,Thoughtworks}") String cos,
+            @Value("${linkedin.scan.bigtech.allowedSeniorities:Entry level,Associate,Mid-Senior level,Not Applicable}") String seniorities) {
+        return new ScanConfig(
+                parseList(locs),
+                parseList(cos),
+                List.of("Porto Alegre"),   // city search: only Porto Alegre cards; global search: no filter
+                parseList(seniorities));
     }
 
     // --- services ---
@@ -99,9 +103,11 @@ public class AppConfig {
             JobRepository jobRepository,
             CvProfile cvProfile,
             @Value("${linkedin.max-pages:5}") int maxPages,
-            @Value("${linkedin.delay-ms:1500}") long delayMs) {
-        return new ScraperService(linkedInClient, seenCache, jobRepository,
-                cvProfile, maxPages, delayMs);
+            @Value("${linkedin.delay-ms:1500}") long delayMs,
+            @Value("${linkedin.blacklist:BairesDev,SOUTH SYSTEM}") String blacklistStr,
+            @Value("${linkedin.max-age-days:45}") int maxAgeDays) {
+        return new ScraperService(linkedInClient, seenCache, jobRepository, cvProfile,
+                maxPages, delayMs, parseList(blacklistStr), maxAgeDays);
     }
 
     @Bean

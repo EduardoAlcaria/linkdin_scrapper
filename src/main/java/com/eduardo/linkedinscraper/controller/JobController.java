@@ -41,38 +41,33 @@ public class JobController {
         this.bigtechScan = bigtechScan;
     }
 
-    /** Porto Alegre only, no company filter. */
     @PostMapping("/scrape/local")
     public Map<String, Integer> scrapeLocal() {
-        return Map.of("scraped", scraperService.scrape(localScan.locations(), localScan.companies()));
+        return Map.of("scraped", scraperService.scrape(localScan));
     }
 
-    /** Global / remote, no company filter. */
     @PostMapping("/scrape/remote")
     public Map<String, Integer> scrapeRemote() {
-        return Map.of("scraped", scraperService.scrape(remoteScan.locations(), remoteScan.companies()));
+        return Map.of("scraped", scraperService.scrape(remoteScan));
     }
 
-    /** Big-tech companies, Porto Alegre + global. */
     @PostMapping("/scrape/bigtech")
     public Map<String, Integer> scrapeBigtech() {
-        return Map.of("scraped", scraperService.scrape(bigtechScan.locations(), bigtechScan.companies()));
+        return Map.of("scraped", scraperService.scrape(bigtechScan));
     }
 
-    /** Runs all three scans in sequence. */
     @PostMapping("/scrape")
     public Map<String, Object> scrapeAll() {
-        int local = scraperService.scrape(localScan.locations(), localScan.companies());
-        int remote = scraperService.scrape(remoteScan.locations(), remoteScan.companies());
-        int bigtech = scraperService.scrape(bigtechScan.locations(), bigtechScan.companies());
+        int local = scraperService.scrape(localScan);
+        int remote = scraperService.scrape(remoteScan);
+        int bigtech = scraperService.scrape(bigtechScan);
         return Map.of("local", local, "remote", remote, "bigtech", bigtech,
                 "total", local + remote + bigtech);
     }
 
     @PostMapping("/rank")
     public Map<String, Integer> rank() {
-        int count = rankerService.rank();
-        return Map.of("ranked", count);
+        return Map.of("ranked", rankerService.rank());
     }
 
     @GetMapping("/jobs")
