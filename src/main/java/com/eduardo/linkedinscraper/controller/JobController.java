@@ -53,7 +53,7 @@ public class JobController {
     }
 
     @GetMapping("/jobs/{id}")
-    public ResponseEntity<Job> jobById(@PathVariable String id) {
+    public ResponseEntity<Job> jobById(@PathVariable("id") String id) {
         return jobRepository.findById(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
