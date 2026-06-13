@@ -24,7 +24,7 @@ services:
       - ollama_data:/root/.ollama
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:11434/api/tags || exit 1"]
+      test: ["CMD", "ollama", "list"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -40,7 +40,7 @@ services:
     entrypoint: >
       /bin/sh -c "
         echo 'Waiting for ollama...';
-        until curl -sf http://ollama:11434/api/tags; do sleep 3; done;
+        until ollama list > /dev/null 2>&1; do sleep 3; done;
         echo 'Pulling base model...';
         ollama pull llama3.2:3b;
         echo 'Creating jobranker model...';
