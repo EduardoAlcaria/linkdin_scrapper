@@ -8,9 +8,11 @@ import com.eduardo.linkedinscraper.infrastructure.http.JdkHttpPoster;
 import com.eduardo.linkedinscraper.infrastructure.linkedin.LinkedInClient;
 import com.eduardo.linkedinscraper.infrastructure.llm.JobRanker;
 import com.eduardo.linkedinscraper.model.CvProfile;
+import com.eduardo.linkedinscraper.model.ScanConfig;
 import com.eduardo.linkedinscraper.repository.JobRepository;
 import com.eduardo.linkedinscraper.service.RankerService;
 import com.eduardo.linkedinscraper.service.ScraperService;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -67,26 +69,39 @@ public class AppConfig {
         return new JobRanker(httpPoster, ollamaUrl, model);
     }
 
+    // --- scan configs ---
+
+    @Bean("localScan")
+    public ScanConfig localScan(
+            @Value("${linkedin.scan.local.locations:Porto Alegre}") String locs) {
+        return new ScanConfig(parseList(locs), List.of());
+    }
+
+    @Bean("remoteScan")
+    public ScanConfig remoteScan(
+            @Value("${linkedin.scan.remote.locations:}") String locs) {
+        return new ScanConfig(parseList(locs), List.of());
+    }
+
+    @Bean("bigtechScan")
+    public ScanConfig bigtechScan(
+            @Value("${linkedin.scan.bigtech.locations:,Porto Alegre}") String locs,
+            @Value("${linkedin.scan.bigtech.companies:IBM,Meta,Microsoft,Amazon,Google,Apple,Oracle,SAP,Accenture,Thoughtworks}") String cos) {
+        return new ScanConfig(parseList(locs), parseList(cos));
+    }
+
+    // --- services ---
+
     @Bean
     public ScraperService scraperService(
             LinkedInClient linkedInClient,
             SeenCache seenCache,
             JobRepository jobRepository,
             CvProfile cvProfile,
-            @Value("${linkedin.locations:Brazil}") String locationsStr,
-            @Value("${linkedin.companies:}") String companiesStr,
             @Value("${linkedin.max-pages:5}") int maxPages,
             @Value("${linkedin.delay-ms:1500}") long delayMs) {
-        List<String> locations = Arrays.stream(locationsStr.split(","))
-                .map(String::trim)
-                .collect(Collectors.toList());
-        List<String> companies = companiesStr.isBlank() ? List.of() :
-                Arrays.stream(companiesStr.split(","))
-                        .map(String::trim)
-                        .filter(s -> !s.isBlank())
-                        .collect(Collectors.toList());
         return new ScraperService(linkedInClient, seenCache, jobRepository,
-                cvProfile, locations, companies, maxPages, delayMs);
+                cvProfile, maxPages, delayMs);
     }
 
     @Bean
@@ -95,5 +110,11 @@ public class AppConfig {
             JobRanker jobRanker,
             CvProfile cvProfile) {
         return new RankerService(jobRepository, jobRanker, cvProfile);
+    }
+
+    private static List<String> parseList(String csv) {
+        return Arrays.stream(csv.split(","))
+                .map(String::trim)
+                .collect(Collectors.toList());
     }
 }

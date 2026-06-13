@@ -20,26 +20,21 @@ public final class ScraperService {
     private final SeenCache seenCache;
     private final JobRepository jobRepository;
     private final CvProfile profile;
-    private final List<String> locations;
-    private final List<String> targetCompanies;
     private final int maxPages;
     private final long delayMs;
 
     public ScraperService(JobSource jobSource, SeenCache seenCache,
                           JobRepository jobRepository, CvProfile profile,
-                          List<String> locations, List<String> targetCompanies,
                           int maxPages, long delayMs) {
         this.jobSource = jobSource;
         this.seenCache = seenCache;
         this.jobRepository = jobRepository;
         this.profile = profile;
-        this.locations = locations;
-        this.targetCompanies = targetCompanies;
         this.maxPages = maxPages;
         this.delayMs = delayMs;
     }
 
-    public int scrape() {
+    public int scrape(List<String> locations, List<String> targetCompanies) {
         int stored = 0;
         for (String location : locations) {
             for (String keyword : profile.keywords()) {
@@ -53,7 +48,7 @@ public final class ScraperService {
                         if (!JobFilter.isJavaBackend(card.title())) {
                             continue;
                         }
-                        if (!matchesCompanyFilter(card.company())) {
+                        if (!matchesCompanyFilter(card.company(), targetCompanies)) {
                             continue;
                         }
                         if (seenCache.isSeen(card.id())) {
@@ -79,7 +74,7 @@ public final class ScraperService {
         return stored;
     }
 
-    private boolean matchesCompanyFilter(String company) {
+    private static boolean matchesCompanyFilter(String company, List<String> targetCompanies) {
         if (targetCompanies.isEmpty()) {
             return true;
         }
