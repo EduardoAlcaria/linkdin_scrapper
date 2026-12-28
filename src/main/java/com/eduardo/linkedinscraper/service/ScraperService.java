@@ -15,9 +15,11 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
+import java.util.logging.Logger;
 
 public final class ScraperService {
 
+    private static final Logger LOG = Logger.getLogger(ScraperService.class.getName());
     private static final int PAGE_SIZE = 25;
 
     // LinkedIn seniorities we never want regardless of scan type
@@ -53,32 +55,41 @@ public final class ScraperService {
                 for (int page = 0; page < maxPages; page++) {
                     int start = page * PAGE_SIZE;
                     List<JobCard> cards = jobSource.search(keyword, location, start);
+                    LOG.info("search(" + keyword + ", " + location + ", " + start + ") → " + cards.size() + " cards");
                     if (cards.isEmpty()) {
                         break;
                     }
                     for (JobCard card : cards) {
                         if (!JobFilter.isJavaBackend(card.title())) {
+                            LOG.info("SKIP title-filter: " + card.title());
                             continue;
                         }
                         if (isBlacklisted(card.company())) {
+                            LOG.info("SKIP blacklist: " + card.company());
                             continue;
                         }
                         if (!matchesCompanyFilter(card.company(), config.companies())) {
+                            LOG.info("SKIP company-filter: " + card.company());
                             continue;
                         }
                         // card-location filter only applies when searching a specific city
                         if (!location.isBlank() && !config.allowedCardLocations().isEmpty()
                                 && !matchesAny(card.location(), config.allowedCardLocations())) {
+                            LOG.info("SKIP location-filter: card.loc=" + card.location() + " allowed=" + config.allowedCardLocations());
                             continue;
                         }
                         if (isTooOld(card.postedDate())) {
+                            LOG.info("SKIP too-old: " + card.postedDate());
                             continue;
                         }
                         if (seenCache.isSeen(card.id())) {
+                            LOG.info("SKIP seen: " + card.id());
                             continue;
                         }
+                        LOG.info("DETAIL fetch: " + card.id() + " | " + card.title());
                         JobDetail detail = jobSource.detail(card.id());
                         if (!JobFilter.isJavaBackend(card.title(), detail.description())) {
+                            LOG.info("SKIP detail-filter: " + card.title() + " | seniority=" + detail.seniority());
                             seenCache.markSeen(card.id());
                             continue;
                         }
